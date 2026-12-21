@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6b57">
+  <title>Masuk - PajakKu Tabalong</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 16v2M17 16v2"/><circle cx="8" cy="12.5" r=".6"/><circle cx="16" cy="12.5" r=".6"/></svg>
+    </div>
+    <h1>PajakKu Tabalong</h1>
+    <p class="sub">Perpanjang pajak cukup dari HP. Kirim foto STNK, kami yang urus.</p>
+
+    <form id="formLogin">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="nama@email.com" required>
+
+      <label for="password">Kata sandi</label>
+      <input type="password" id="password" placeholder="Masukkan kata sandi" required>
+
+      <button type="submit">Masuk</button>
+      <div id="pesan" class="pesan"></div>
+    </form>
+
+    <div class="tautan">Belum punya akun? <a href="/daftar.html">Daftar</a></div>
+
+    <div class="catatan">Prototipe UAS RPL. Pembayaran bersifat simulasi dan layanan ini adalah jasa pengurusan, bukan sistem resmi Samsat.</div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    api('/api/saya').then(keHalamanUtama).catch(() => {});
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pesan = document.getElementById('pesan');
+      pesan.className = 'pesan';
+      pesan.textContent = 'Memproses...';
+      try {
+        const user = await api('/api/login', 'POST', {
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value
+        });
+        keHalamanUtama(user);
+      } catch (err) {
+        pesan.className = 'pesan error';
+        pesan.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

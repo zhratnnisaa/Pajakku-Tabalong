@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beranda Admin</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>Admin - Pajak Kendaraan Tabalong</strong>
+    <span>
+      <span id="sapaan"></span>
+      <button class="kecil" onclick="keluar()">Keluar</button>
+    </span>
+  </header>
+
+  <main class="lebar">
+    <section class="kartu">
+      <h2>Daftar Pesanan</h2>
+      <div id="daftar">Memuat...</div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    wajibMasuk('admin').then(user => {
+      if (!user) return;
+      document.getElementById('sapaan').textContent = 'Halo, ' + user.nama;
+      muat();
+    });
+
+    function labelPersetujuan(p) {
+      if (p === 'disetujui') return '<span class="badge">Disetujui pelanggan</span>';
+      if (p === 'menunggu') return '<span class="badge kuning">Menunggu persetujuan</span>';
+      return '<span class="badge abu">Rincian belum diisi</span>';
+    }
+
+    async function muat() {
+      const el = document.getElementById('daftar');
+      try {
+        const list = await api('/api/pesanan');
+        if (list.length === 0) {
+          el.textContent = 'Belum ada pesanan masuk.';
+          return;
+        }
+        el.innerHTML = list.map(o => {
+          const terkunci = o.persetujuan === 'disetujui';
+          return `
+          <div class="order" data-id="${o.id}">
+            <header>
+              <strong>Pesanan #${o.id} - ${esc(o.nama)}</strong>
+              <span>${labelPersetujuan(o.persetujuan)}</span>
+            </header>
+            <small>${tgl(o.created_at)} | WA: ${esc(o.no_wa)}</small>
+            <div style="margin-top:10px">
+              <a href="/api/pesanan/${o.id}/foto-stnk" target="_blank">
+                <img class="foto" src="/api/pesanan/${o.id}/foto-stnk" alt="Foto STNK">
+              </a>
+              <br><small>Klik foto untuk memperbesar</small>
+            </div>
+
+            <div class="baris3">
+              <div><label>Plat nomor</label>
+                <input class="f-plat" value="${esc(o.plat)}" placeholder="DA 1234 XX" ${terkunci ? 'disabled' : ''}></div>
+              <div><label>Jenis kendaraan</label>
+                <input class="f-jenis" value="${esc(o.jenis)}" placeholder="Honda Beat" ${terkunci ? 'disabled' : ''}></div>
+              <div><label>Tahun</label>
+                <input class="f-tahun" type="number" value="${esc(o.tahun)}" placeholder="2020" ${terkunci ? 'disabled' : ''}></div>
+            </div>
+            <div class="baris3">
+              <div><label>PKB (Rp)</label>
+                <input class="f-pkb" type="number" min="0" value="${o.pkb}" ${terkunci ? 'disabled' : ''}></div>
+              <div><label>SWDKLLJ (Rp)</label>
+                <input class="f-swd" type="number" min="0" value="${o.swdkllj}" ${terkunci ? 'disabled' : ''}></div>
+              <div><label>Biaya jasa (Rp)</label>
+                <input class="f-jasa" type="number" min="0" value="${o.biaya_jasa}" ${terkunci ? 'disabled' : ''}></div>
+            </div>
+
+            <div class="total">Total: <span class="f-total">${rupiah(o.total)}</span></div>
+            ${terkunci
+              ? '<small>Rincian terkunci karena sudah disetujui pelanggan.</small>'
+              : '<button onclick="simpan(' + o.id + ')">Simpan Rincian</button>'}
+            <div class="pesan"></div>
+          </div>`;
+        }).join('');
+        pasangHitungTotal();
+      } catch (err) {
+        el.textContent = err.message;
+      }
+    }
+
+    // Total ikut berubah saat admin mengetik biaya
+    function pasangHitungTotal() {
+      document.querySelectorAll('.order').forEach(kotak => {
+        const hitung = () => {
+          const n = c => Number(kotak.querySelector(c).value) || 0;
+          kotak.querySelector('.f-total').textContent =
+            rupiah(n('.f-pkb') + n('.f-swd') + n('.f-jasa'));
+        };
+        ['.f-pkb', '.f-swd', '.f-jasa'].forEach(c =>
+          kotak.querySelector(c).addEventListener('input', hitung));
+      });
+    }
+
+    async function simpan(id) {
+      const kotak = document.querySelector(`.order[data-id="${id}"]`);
+      const pesan = kotak.querySelector('.pesan');
+      const v = c => kotak.querySelector(c).value;
+      pesan.className = 'pesan';
+      pesan.textContent = 'Menyimpan...';
+      try {
+        const hasil = await kirimPut(`/api/pesanan/${id}/rincian`, {
+          plat: v('.f-plat'),
+          jenis: v('.f-jenis'),
+          tahun: v('.f-tahun'),
+          pkb: v('.f-pkb'),
+          swdkllj: v('.f-swd'),
+          biaya_jasa: v('.f-jasa')
+        });
+        pesan.className = 'pesan sukses';
+        pesan.textContent = 'Tersimpan. Total: ' + rupiah(hasil.total);
+        setTimeout(muat, 1200);
+      } catch (err) {
+        pesan.className = 'pesan error';
+        pesan.textContent = err.message;
+      }
+    }
+  </script>
+</body>
+</html>

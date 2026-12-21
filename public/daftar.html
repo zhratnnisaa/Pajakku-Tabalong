@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6b57">
+  <title>Daftar - PajakKu Tabalong</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 16v2M17 16v2"/><circle cx="8" cy="12.5" r=".6"/><circle cx="16" cy="12.5" r=".6"/></svg>
+    </div>
+    <h1>Buat Akun</h1>
+    <p class="sub">Daftar sekali, lalu pantau pengurusan pajak kendaraan Anda dari HP.</p>
+
+    <form id="formDaftar">
+      <label for="nama">Nama lengkap</label>
+      <input type="text" id="nama" placeholder="Nama sesuai STNK" required>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="nama@email.com" required>
+
+      <label for="password">Kata sandi (minimal 6 karakter)</label>
+      <input type="password" id="password" minlength="6" placeholder="Buat kata sandi" required>
+
+      <button type="submit">Daftar</button>
+      <div id="pesan" class="pesan"></div>
+    </form>
+
+    <div class="tautan">Sudah punya akun? <a href="/login.html">Masuk</a></div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    document.getElementById('formDaftar').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pesan = document.getElementById('pesan');
+      pesan.className = 'pesan';
+      pesan.textContent = 'Memproses...';
+      try {
+        await api('/api/daftar', 'POST', {
+          nama: document.getElementById('nama').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value
+        });
+        pesan.className = 'pesan sukses';
+        pesan.textContent = 'Pendaftaran berhasil! Mengarahkan ke halaman masuk...';
+        setTimeout(() => (location.href = '/login.html'), 1500);
+      } catch (err) {
+        pesan.className = 'pesan error';
+        pesan.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

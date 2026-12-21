@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6b57">
+  <title>PajakKu Tabalong</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="app">
+  <div class="layar">
+
+    <!-- BERANDA -->
+    <section id="v-beranda" class="view aktif">
+      <div class="salam">
+        <div><h1 id="salam">Halo</h1><small id="tanggal"></small></div>
+        <div class="avatar" id="avatar"></div>
+      </div>
+      <div id="hero"></div>
+      <h3 class="judul">Pesanan berjalan</h3>
+      <div id="berjalan"></div>
+      <button onclick="buka('buat')">+ Buat Pesanan Baru</button>
+    </section>
+
+    <!-- SEMUA PESANAN -->
+    <section id="v-pesanan" class="view">
+      <div class="atas"><h2>Semua Pesanan</h2></div>
+      <div id="semua"></div>
+      <button onclick="buka('buat')">+ Buat Pesanan Baru</button>
+    </section>
+
+    <!-- BUAT PESANAN -->
+    <section id="v-buat" class="view">
+      <div class="atas">
+        <button class="kembali" onclick="buka('beranda')">&#8592;</button>
+        <h2>Pesanan Baru</h2>
+      </div>
+      <div class="kartu-p statis">
+        <form id="formPesanan">
+          <label for="no_wa" style="margin-top:0">Nomor WhatsApp</label>
+          <input type="tel" id="no_wa" placeholder="081234567890" required>
+
+          <label for="foto">Foto STNK lama</label>
+          <input type="file" id="foto" accept="image/*" required>
+          <img id="preview" class="preview" hidden alt="Pratinjau STNK">
+
+          <button type="submit">Kirim Pesanan</button>
+          <div id="pesan" class="pesan"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- DETAIL / PROGRES -->
+    <section id="v-detail" class="view">
+      <div class="atas">
+        <button class="kembali" onclick="buka('pesanan')">&#8592;</button>
+        <h2>Progres Pesanan</h2>
+      </div>
+      <div id="detail"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="v-chat" class="view">
+      <div class="atas"><h2>Chat</h2></div>
+      <div class="kartu-p statis">
+        <strong>Ada pertanyaan?</strong>
+        <p style="color:var(--abu);line-height:1.5">Hubungi admin lewat WhatsApp. Untuk pertanyaan tentang pesanan tertentu, buka pesanannya lalu tekan tombol chat di sana.</p>
+        <a class="btn" target="_blank" id="chatUmum" href="#">Chat Admin (WhatsApp)</a>
+      </div>
+    </section>
+
+    <!-- PROFIL -->
+    <section id="v-profil" class="view">
+      <div class="atas"><h2>Profil</h2></div>
+
+      <div class="kartu-p statis">
+        <div class="profil-kepala">
+          <div class="avatar" id="avatar2"></div>
+          <div><h3 id="profilNama"></h3><small>Pelanggan</small></div>
+        </div>
+
+        <form id="formProfil">
+          <label for="p_nama">Nama lengkap</label>
+          <input type="text" id="p_nama" required>
+
+          <label for="p_email">Email</label>
+          <input type="email" id="p_email" disabled>
+
+          <label for="p_hp">Nomor HP / WhatsApp</label>
+          <input type="tel" id="p_hp" placeholder="081234567890">
+
+          <label for="p_kec">Kecamatan</label>
+          <select id="p_kec"><option value="">Pilih kecamatan</option></select>
+
+          <label for="p_alamat">Alamat lengkap</label>
+          <textarea id="p_alamat" rows="3" maxlength="300"
+            placeholder="Jalan, RT/RW, desa/kelurahan"></textarea>
+
+          <button type="submit">Simpan Profil</button>
+          <div id="pesanProfil" class="pesan"></div>
+        </form>
+      </div>
+
+      <button class="sekunder" style="max-width:560px" onclick="keluar()">Keluar</button>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button data-v="beranda" class="aktif" onclick="buka('beranda')">
+      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Beranda</button>
+    <button data-v="pesanan" onclick="buka('pesanan')">
+      <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>Pesanan</button>
+    <button data-v="chat" onclick="buka('chat')">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+    <button data-v="profil" onclick="buka('profil')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profil</button>
+  </nav>
+
+  <script src="/app.js"></script>
+  <script>
+    const LANGKAH = ['Diterima', 'Diverifikasi', 'Diproses', 'Selesai'];
+    let pesanan = [];
+    let idDetail = null;
+
+    const form = document.getElementById('formPesanan');
+    const pesan = document.getElementById('pesan');
+    const preview = document.getElementById('preview');
+
+    wajibMasuk('pelanggan').then(user => {
+      if (!user) return;
+      const inisial = user.nama.trim().charAt(0).toUpperCase();
+      document.getElementById('salam').textContent = 'Halo, ' + user.nama.split(' ')[0];
+      document.getElementById('tanggal').textContent =
+        new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('avatar').textContent = inisial;
+      document.getElementById('avatar2').textContent = inisial;
+      document.getElementById('profilNama').textContent = user.nama;
+      document.getElementById('chatUmum').href =
+        linkWA(NOMOR_ADMIN_WA, 'Halo admin, saya ' + user.nama + ' ingin bertanya.');
+      muatPesanan();
+      muatProfil();
+    });
+
+    // ---------- Navigasi antar tampilan ----------
+    function buka(nama) {
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('aktif', v.id === 'v-' + nama));
+      const tab = (nama === 'detail' || nama === 'buat') ? 'pesanan' : nama;
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('aktif', b.dataset.v === tab));
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- Pembantu tampilan ----------
+    const kode = o => '#PJK-' + String(o.id).padStart(4, '0');
+
+    function kartuPesanan(o) {
+      const i = LANGKAH.indexOf(o.status);
+      return `
+        <div class="kartu-p" onclick="lihat(${o.id})">
+          <div class="baris-p">
+            <div>
+              <strong>${kode(o)}${o.plat ? ' · ' + esc(o.plat) : ''}</strong>
+              <small>${o.jenis ? esc(o.jenis) : 'Menunggu pemeriksaan admin'}</small>
+            </div>
+            <span class="chip">${esc(o.status)}</span>
+          </div>
+          <div class="bar">${LANGKAH.map((s, n) => `<i class="${n <= i ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="baris-p kecil"><span>Langkah ${i + 1} dari 4</span><span class="link">Lihat progres</span></div>
+        </div>`;
+    }
+
+    function renderHero() {
+      const o = pesanan.find(x => x.status !== 'Selesai') || pesanan[0];
+      const el = document.getElementById('hero');
+      if (!o) {
+        el.innerHTML = `<div class="hero">
+          <small>Selamat datang</small>
+          <div class="plat" style="font-size:1.3rem">Belum ada pesanan</div>
+          <small>Kirim foto STNK Anda, admin akan menghitung biayanya.</small>
+          <button onclick="buka('buat')">Buat Pesanan Pertama</button></div>`;
+        return;
+      }
+      el.innerHTML = `<div class="hero">
+        <div class="baris-p"><small>${o.status === 'Selesai' ? 'Pesanan terakhir' : 'Pesanan terbaru'}</small>
+          <span class="chip">${esc(o.status)}</span></div>
+        <div class="plat">${o.plat ? esc(o.plat) : kode(o)}</div>
+        <small>${o.jenis ? esc(o.jenis) + ' · ' + esc(o.tahun) : 'Menunggu pemeriksaan admin'}</small>
+        <button onclick="lihat(${o.id})">Lihat Progres</button></div>`;
+    }
+
+    function labelBayar(s) {
+      if (s === 'lunas') return '<span class="badge">Lunas</span>';
+      if (s === 'menunggu_konfirmasi') return '<span class="badge kuning">Menunggu konfirmasi admin</span>';
+      return '<span class="badge merah">Belum bayar</span>';
+    }
+
+    function timeline(o) {
+      const i = LANGKAH.indexOf(o.status);
+      const langkah = [
+        ['Pesanan diterima', tgl(o.created_at)],
+        ['Data & foto STNK diverifikasi', 'Admin memeriksa data kendaraan'],
+        ['Pajak sedang diproses', 'Pengurusan berjalan'],
+        ['Selesai', 'Bukti bayar siap diunduh']
+      ];
+      return '<ul class="timeline">' + langkah.map(([judul, ket], n) => {
+        let kelas = 'menunggu';
+        if (n < i || (n === i && i !== 2)) kelas = 'selesai';
+        else if (n === i) kelas = 'sekarang';
+        return `<li class="${kelas}"><span class="titik"></span>
+          <strong>${judul}</strong><small>${ket}</small></li>`;
+      }).join('') + '</ul>';
+    }
+
+    function bagianBiaya(o) {
+      if (o.persetujuan === 'belum_diisi') {
+        return '<p style="color:var(--abu)"><em>Admin sedang memeriksa foto STNK dan menghitung biaya.</em></p>';
+      }
+      const tabel = `
+        <table class="biaya">
+          <tr><td>Pajak kendaraan (PKB)</td><td>${rupiah(o.pkb)}</td></tr>
+          <tr><td>SWDKLLJ</td><td>${rupiah(o.swdkllj)}</td></tr>
+          <tr><td>Biaya jasa</td><td>${rupiah(o.biaya_jasa)}</td></tr>
+          <tr class="jumlah"><td>Total</td><td>${rupiah(o.total)}</td></tr>
+        </table>`;
+
+      if (o.persetujuan === 'menunggu') {
+        return tabel + `<div class="aksi"><button onclick="setuju(${o.id})">Setujui Rincian</button></div>`;
+      }
+
+      let bayar = '<div style="margin-top:10px">Pembayaran: ' + labelBayar(o.bayar_status) + '</div>';
+      if (o.bayar_status === 'belum_bayar') {
+        bayar += `<div class="aksi">
+          <button onclick="bayarSandbox(${o.id})">Bayar (Sandbox)</button>
+          <label class="btn sekunder" style="margin:0;cursor:pointer">
+            Unggah Bukti Transfer
+            <input type="file" accept="image/*" hidden onchange="unggahBukti(${o.id}, this)">
+          </label></div>`;
+      }
+      if (o.bukti_transfer) {
+        bayar += `<small><a href="/api/pesanan/${o.id}/bukti" target="_blank">Lihat bukti transfer</a></small>`;
+      }
+      return tabel + bayar;
+    }
+
+    function renderDetail(o) {
+      document.getElementById('detail').innerHTML = `
+        <div class="kartu-p statis">
+          <div class="baris-p">
+            <div><strong>${kode(o)}${o.plat ? ' · ' + esc(o.plat) : ''}</strong>
+              <small>${o.jenis ? esc(o.jenis) + ' · ' + esc(o.tahun) : 'Menunggu pemeriksaan admin'}</small></div>
+            <span class="chip">${esc(o.status)}</span>
+          </div>
+        </div>
+        <div class="kartu-p statis">${timeline(o)}</div>
+        <div class="kartu-p statis">
+          <strong>Rincian biaya</strong>
+          ${bagianBiaya(o)}
+          <div class="pesan" id="pesan-${o.id}"></div>
+        </div>
+        <div class="aksi">
+          <a class="btn wa" target="_blank"
+             href="${linkWA(NOMOR_ADMIN_WA, 'Halo admin, saya ingin menanyakan pesanan ' + kode(o))}">Chat via WhatsApp</a>
+          ${o.bayar_status === 'lunas'
+            ? `<a class="btn" href="/api/pesanan/${o.id}/pdf">Unduh Bukti PDF</a>` : ''}
+        </div>`;
+    }
+
+    function lihat(id) {
+      const o = pesanan.find(x => x.id === id);
+      if (!o) return;
+      idDetail = id;
+      renderDetail(o);
+      buka('detail');
+    }
+
+    // ---------- Muat data ----------
+    async function muatPesanan() {
+      try {
+        pesanan = await api('/api/pesanan');
+        renderHero();
+        const jalan = pesanan.filter(o => o.status !== 'Selesai');
+        document.getElementById('berjalan').innerHTML =
+          jalan.length ? jalan.map(kartuPesanan).join('') : '<div class="kosong">Tidak ada pesanan berjalan.</div>';
+        document.getElementById('semua').innerHTML =
+          pesanan.length ? pesanan.map(kartuPesanan).join('') : '<div class="kosong">Belum ada pesanan.</div>';
+
+        // Segarkan halaman detail yang sedang terbuka
+        const terbuka = document.getElementById('v-detail').classList.contains('aktif');
+        const o = pesanan.find(x => x.id === idDetail);
+        if (terbuka && o) renderDetail(o);
+      } catch (err) {
+        document.getElementById('berjalan').textContent = err.message;
+      }
+    }
+
+    function tampilPesan(id, teks, error) {
+      const p = document.getElementById('pesan-' + id);
+      p.className = 'pesan ' + (error ? 'error' : 'sukses');
+      p.textContent = teks;
+    }
+
+    async function setuju(id) {
+      if (!confirm('Setujui rincian biaya ini?')) return;
+      try { await api(`/api/pesanan/${id}/setuju`, 'PUT'); muatPesanan(); }
+      catch (err) { tampilPesan(id, err.message, true); }
+    }
+
+    async function bayarSandbox(id) {
+      if (!confirm('Simulasi pembayaran. Tidak ada uang sungguhan yang berpindah. Lanjutkan?')) return;
+      try { await api(`/api/pesanan/${id}/bayar-sandbox`, 'POST'); muatPesanan(); }
+      catch (err) { tampilPesan(id, err.message, true); }
+    }
+
+    async function unggahBukti(id, input) {
+      if (!input.files[0]) return;
+      const data = new FormData();
+      data.append('bukti', input.files[0]);
+      try { await kirimForm(`/api/pesanan/${id}/bukti`, data); muatPesanan(); }
+      catch (err) { tampilPesan(id, err.message, true); }
+    }
+
+    // ---------- Form pesanan baru ----------
+    document.getElementById('foto').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) { preview.src = URL.createObjectURL(file); preview.hidden = false; }
+      else preview.hidden = true;
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      pesan.className = 'pesan';
+      pesan.textContent = 'Mengunggah...';
+      const data = new FormData();
+      data.append('no_wa', document.getElementById('no_wa').value);
+      data.append('foto_stnk', document.getElementById('foto').files[0]);
+      try {
+        await kirimForm('/api/pesanan', data);
+        form.reset();
+        preview.hidden = true;
+        pesan.textContent = '';
+        await muatPesanan();
+        buka('beranda');
+      } catch (err) {
+        pesan.className = 'pesan error';
+        pesan.textContent = err.message;
+      }
+    });
+
+        // ---------- Profil ----------
+    async function muatProfil() {
+      try {
+        const p = await api('/api/profil');
+        document.getElementById('p_nama').value = p.nama || '';
+        document.getElementById('p_email').value = p.email || '';
+        document.getElementById('p_hp').value = p.no_hp || '';
+        document.getElementById('p_alamat').value = p.alamat || '';
+
+        const sel = document.getElementById('p_kec');
+        sel.innerHTML = '<option value="">Pilih kecamatan</option>' +
+          p.daftar_kecamatan.map(k => `<option ${k === p.kecamatan ? 'selected' : ''}>${k}</option>`).join('');
+
+        // Isi otomatis nomor WhatsApp di form pesanan
+        const wa = document.getElementById('no_wa');
+        if (p.no_hp && !wa.value) wa.value = p.no_hp;
+      } catch (err) {
+        document.getElementById('pesanProfil').textContent = err.message;
+      }
+    }
+
+    document.getElementById('formProfil').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const el = document.getElementById('pesanProfil');
+      el.className = 'pesan';
+      el.textContent = 'Menyimpan...';
+      try {
+        const hasil = await api('/api/profil', 'PUT', {
+          nama: document.getElementById('p_nama').value,
+          no_hp: document.getElementById('p_hp').value,
+          kecamatan: document.getElementById('p_kec').value,
+          alamat: document.getElementById('p_alamat').value
+        });
+        // Perbarui sapaan dan avatar tanpa memuat ulang halaman
+        const inisial = hasil.nama.trim().charAt(0).toUpperCase();
+        document.getElementById('salam').textContent = 'Halo, ' + hasil.nama.split(' ')[0];
+        document.getElementById('avatar').textContent = inisial;
+        document.getElementById('avatar2').textContent = inisial;
+        document.getElementById('profilNama').textContent = hasil.nama;
+        el.className = 'pesan sukses';
+        el.textContent = 'Profil berhasil disimpan.';
+      } catch (err) {
+        el.className = 'pesan error';
+        el.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
