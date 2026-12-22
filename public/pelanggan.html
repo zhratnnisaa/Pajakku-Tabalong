@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f6b57">
   <title>PajakKu Tabalong</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="animasi.js"></script>
+  <script src="tema.js"></script>
 </head>
 <body class="app">
   <div class="layar">
@@ -118,7 +120,7 @@
 
   <script src="/app.js"></script>
   <script>
-    const LANGKAH = ['Diterima', 'Diverifikasi', 'Diproses', 'Selesai'];
+    const LANGKAH = ['Diterima', 'Diverifikasi', 'Diproses', 'Dikirim', 'Selesai'];
     let pesanan = [];
     let idDetail = null;
 
@@ -136,7 +138,7 @@
       document.getElementById('avatar2').textContent = inisial;
       document.getElementById('profilNama').textContent = user.nama;
       document.getElementById('chatUmum').href =
-        linkWA(NOMOR_ADMIN_WA, 'Halo admin, saya ' + user.nama + ' ingin bertanya.');
+        linkWA(NOMOR_ADMIN_WA, 'Halo minse, saya ' + user.nama + ' ingin bertanya.');
       muatPesanan();
       muatProfil();
     });
@@ -193,21 +195,26 @@
       return '<span class="badge merah">Belum bayar</span>';
     }
 
-    function timeline(o) {
+    // Stepper posisi pesanan: Diterima > Diverifikasi > Diproses > Selesai
+    function stepper(o) {
       const i = LANGKAH.indexOf(o.status);
-      const langkah = [
-        ['Pesanan diterima', tgl(o.created_at)],
-        ['Data & foto STNK diverifikasi', 'Admin memeriksa data kendaraan'],
-        ['Pajak sedang diproses', 'Pengurusan berjalan'],
-        ['Selesai', 'Bukti bayar siap diunduh']
-      ];
-      return '<ul class="timeline">' + langkah.map(([judul, ket], n) => {
-        let kelas = 'menunggu';
-        if (n < i || (n === i && i !== 2)) kelas = 'selesai';
+      return '<div class="stepper">' + LANGKAH.map((s, n) => {
+        let kelas = '';
+        if (n < i || (n === i && o.status === 'Selesai')) kelas = 'selesai';
         else if (n === i) kelas = 'sekarang';
-        return `<li class="${kelas}"><span class="titik"></span>
-          <strong>${judul}</strong><small>${ket}</small></li>`;
-      }).join('') + '</ul>';
+        return `<div class="s ${kelas}"><div class="bulat">${kelas === 'selesai' ? '&#10003;' : n + 1}</div>${s}</div>`;
+      }).join('') + '</div>';
+    }
+
+    // Riwayat kejadian dari server (terbaru di atas)
+    function daftarRiwayat(list) {
+      if (!list.length) return '<p style="color:var(--abu)">Belum ada riwayat.</p>';
+      return '<ul class="timeline">' + list.map((r, n) => `
+        <li class="${n === 0 ? 'sekarang' : 'selesai'}"><span class="titik"></span>
+          <strong>${esc(r.judul)}</strong>
+          <span class="tgl-r">${tgl(r.created_at)}</span>
+          ${r.catatan ? `<span class="catatan-r">${esc(r.catatan)}</span>` : ''}
+        </li>`).join('') + '</ul>';
     }
 
     function bagianBiaya(o) {
@@ -241,7 +248,13 @@
       return tabel + bayar;
     }
 
-    function renderDetail(o) {
+    async function renderDetail(o) {
+      let riwayat = [];
+      try { riwayat = await api(`/api/pesanan/${o.id}/riwayat`); } catch (e) {}
+
+      const infoSelesai = o.status === 'Selesai'
+        ? '<div class="info-status">Pengurusan pajak sudah selesai. Bukti dapat diunduh di bawah.</div>' : '';
+
       document.getElementById('detail').innerHTML = `
         <div class="kartu-p statis">
           <div class="baris-p">
@@ -250,12 +263,24 @@
             <span class="chip">${esc(o.status)}</span>
           </div>
         </div>
-        <div class="kartu-p statis">${timeline(o)}</div>
+
+        <div class="kartu-p statis penuh">
+          <strong>Posisi pesanan</strong>
+          ${stepper(o)}
+          ${infoSelesai}
+        </div>
+
+        <div class="kartu-p statis">
+          <strong style="display:block;margin-bottom:12px">Riwayat pengurusan</strong>
+          ${daftarRiwayat(riwayat)}
+        </div>
+
         <div class="kartu-p statis">
           <strong>Rincian biaya</strong>
           ${bagianBiaya(o)}
           <div class="pesan" id="pesan-${o.id}"></div>
         </div>
+
         <div class="aksi">
           <a class="btn wa" target="_blank"
              href="${linkWA(NOMOR_ADMIN_WA, 'Halo admin, saya ingin menanyakan pesanan ' + kode(o))}">Chat via WhatsApp</a>
@@ -345,7 +370,7 @@
       }
     });
 
-        // ---------- Profil ----------
+    // ---------- Profil ----------
     async function muatProfil() {
       try {
         const p = await api('/api/profil');

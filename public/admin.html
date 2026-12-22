@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Beranda Admin</title>
   <link rel="stylesheet" href="/style.css">
+  <style>
+    .lacak { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--garis); }
+    .langkah { display: flex; list-style: none; padding: 0; margin: 12px 0; counter-reset: n; }
+    .langkah li { flex: 1; text-align: center; font-size: .8rem; color: var(--abu); position: relative; counter-increment: n; }
+    .langkah li::before { content: counter(n); display: block; width: 26px; height: 26px; line-height: 26px; margin: 0 auto 4px;
+      border-radius: 50%; background: #fff; border: 2px solid var(--garis); position: relative; z-index: 1; }
+    .langkah li + li::after { content: ""; position: absolute; top: 14px; right: 50%; width: 100%; height: 3px; background: var(--garis); }
+    .langkah li.lewat, .langkah li.kini { color: var(--hijau); }
+    .langkah li.kini { font-weight: 700; }
+    .langkah li.lewat::before { content: "\2713"; background: var(--hijau); border-color: var(--hijau); color: #fff; }
+    .langkah li.kini::before { border-color: var(--hijau); background: var(--hijau-muda); }
+    .langkah li.lewat::after, .langkah li.kini::after { background: var(--hijau); }
+    .tombol-status { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tombol-status button { width: auto; margin: 0; }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -34,6 +49,40 @@
       if (p === 'disetujui') return '<span class="badge">Disetujui pelanggan</span>';
       if (p === 'menunggu') return '<span class="badge kuning">Menunggu persetujuan</span>';
       return '<span class="badge abu">Rincian belum diisi</span>';
+    }
+
+    const LANGKAH = ['Diterima', 'Diverifikasi', 'Diproses', 'Dikirim', 'Selesai'];
+
+    function lacakStatus(o) {
+      const i = Math.max(0, LANGKAH.indexOf(o.status));
+      const akhir = i === LANGKAH.length - 1;
+      const lanjut = LANGKAH[i + 1];
+      const belumLunas = i + 1 >= 2 && o.bayar_status !== 'lunas';
+      const titik = LANGKAH.map((nama, n) =>
+        `<li class="${n < i || (akhir && n === i) ? 'lewat' : n === i ? 'kini' : ''}">${nama}</li>`).join('');
+      return `<div class="lacak">
+        <strong>Posisi pesanan</strong>
+        <ol class="langkah">${titik}</ol>
+        <div class="tombol-status">
+          ${i > 0 ? `<button class="sekunder" onclick="ubahStatus(${o.id}, '${LANGKAH[i - 1]}')">Kembalikan ke ${LANGKAH[i - 1]}</button>` : ''}
+          ${lanjut ? `<button onclick="ubahStatus(${o.id}, '${lanjut}')" ${belumLunas ? 'disabled style="opacity:.5"' : ''}>Tandai ${lanjut}</button>` : ''}
+        </div>
+        ${lanjut && belumLunas ? '<small>Tahap ini bisa dipilih setelah pembayaran lunas.</small>' : ''}
+        <div class="pesan pesan-status"></div>
+      </div>`;
+    }
+
+    async function ubahStatus(id, status) {
+      const pesan = document.querySelector(`.order[data-id="${id}"] .pesan-status`);
+      pesan.className = 'pesan pesan-status';
+      pesan.textContent = 'Menyimpan...';
+      try {
+        await kirimPut(`/api/pesanan/${id}/status`, { status });
+        await muat();
+      } catch (err) {
+        pesan.className = 'pesan pesan-status error';
+        pesan.textContent = err.message;
+      }
     }
 
     async function muat() {
@@ -82,6 +131,7 @@
               ? '<small>Rincian terkunci karena sudah disetujui pelanggan.</small>'
               : '<button onclick="simpan(' + o.id + ')">Simpan Rincian</button>'}
             <div class="pesan"></div>
+            ${lacakStatus(o)}
           </div>`;
         }).join('');
         pasangHitungTotal();

@@ -150,6 +150,30 @@ textarea:focus { outline: 2px solid var(--hijau); border-color: var(--hijau); }
 .profil-kepala .avatar { width: 56px; height: 56px; font-size: 1.4rem; }
 .profil-kepala small { display: block; }
 
+/* ---------- Stepper & riwayat progres ---------- */
+#detail > .penuh { grid-column: 1 / -1; }
+
+.stepper { display: flex; margin-top: 16px; }
+.stepper .s { flex: 1; text-align: center; position: relative; font-size: .75rem; color: var(--abu); }
+.stepper .s::before {
+  content: ""; position: absolute; top: 11px; left: -50%; width: 100%; height: 3px;
+  background: #dfe6e2; z-index: 0;
+}
+.stepper .s:first-child::before { display: none; }
+.stepper .bulat {
+  width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #c9d3ce;
+  margin: 0 auto 6px; position: relative; z-index: 1; display: grid; place-items: center;
+  font-size: .7rem; font-weight: 700;
+}
+.stepper .s.selesai::before, .stepper .s.sekarang::before { background: var(--hijau); }
+.stepper .s.selesai .bulat { background: var(--hijau); border-color: var(--hijau); color: #fff; }
+.stepper .s.sekarang .bulat { border-color: var(--hijau); color: var(--hijau); box-shadow: 0 0 0 4px var(--hijau-muda); }
+.stepper .s.selesai, .stepper .s.sekarang { color: var(--teks); font-weight: 600; }
+
+.info-status { margin-top: 14px; padding: 12px 14px; background: var(--hijau-muda); border-radius: 12px; font-size: .88rem; color: #2f5246; line-height: 1.5; }
+.catatan-r { display: block; margin-top: 2px; color: var(--abu); font-size: .82rem; line-height: 1.4; }
+.tgl-r { display: block; font-size: .75rem; color: var(--abu); }
+
 /* ================= RESPONSIF ================= */
 
 /* Tablet */
@@ -215,4 +239,207 @@ textarea:focus { outline: 2px solid var(--hijau); border-color: var(--hijau); }
 
   /* Admin lebih lebar */
   .lebar { max-width: 1000px; }
+}
+
+/* ===== Tema glassmorphism ===== */
+:root {
+  --kaca: rgba(255, 255, 255, .55);
+  --tepi: rgba(255, 255, 255, .75);
+  --bayang: 0 10px 32px rgba(11, 86, 69, .16);
+  --garis: rgba(15, 107, 87, .18);
+  --hijau-muda: rgba(15, 107, 87, .13);
+  --abu: #4c5e57;
+}
+
+/* Latar berwarna supaya efek kaca terlihat */
+html { min-height: 100%; }
+body, body.app {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 10% 15%, #7fd8bd 0, transparent 38%),
+    radial-gradient(circle at 90% 10%, #9fd3f5 0, transparent 36%),
+    radial-gradient(circle at 80% 90%, #f6dc92 0, transparent 40%),
+    radial-gradient(circle at 15% 90%, #a9e4cf 0, transparent 40%),
+    #e8f4ef;
+  background-attachment: fixed;
+}
+
+/* Panel kaca */
+.kartu, .kartu-p, .nav, .login-wrap {
+  background: var(--kaca);
+  border: 1px solid var(--tepi);
+  box-shadow: var(--bayang);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.kartu, .kartu-p, .login-wrap { border-radius: 20px; }
+
+/* Kartu pesanan di dalam panel: cukup satu lapis tipis */
+.order {
+  background: rgba(255, 255, 255, .45);
+  border: 1px solid var(--tepi);
+  border-radius: 18px;
+}
+
+.topbar, .hero {
+  background: linear-gradient(120deg, rgba(11, 86, 69, .88), rgba(15, 128, 103, .74));
+  border: 1px solid rgba(255, 255, 255, .3);
+  box-shadow: var(--bayang);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+input, select, textarea {
+  background: rgba(255, 255, 255, .65);
+  border-color: var(--garis);
+}
+input:disabled { background: rgba(255, 255, 255, .35); }
+
+button.sekunder, .btn.sekunder, .btn.wa { background: rgba(255, 255, 255, .5); }
+.langkah li::before { background-color: rgba(255, 255, 255, .85); }
+
+/* Cadangan untuk browser tanpa efek blur */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .kartu, .kartu-p, .nav, .login-wrap { background: rgba(255, 255, 255, .92); }
+}
+
+/* Di dalam panel kaca */
+.layar { background: transparent; }
+/* ================= ANIMASI (View Transitions) ================= */
+
+/* ----- Layout animation: indikator menu yang meluncur ----- */
+.nav { view-transition-name: nav; }
+.nav button { position: relative; transition: color .3s; }
+.nav button.aktif, .nav button.aktif:hover { background: transparent; }
+.nav button.aktif::before {
+  content: ""; position: absolute; z-index: -1;
+  top: 0; bottom: 0; left: 14%; right: 14%;
+  background: var(--hijau-muda); border-radius: 16px;
+  view-transition-name: nav-pil;
+}
+.nav button svg { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.nav button.aktif svg { transform: translateY(-1px) scale(1.12); }
+.nav button:active svg { transform: scale(.9); }
+
+@media (min-width: 900px) {
+  .nav button.aktif::before { left: 0; right: 0; border-radius: 12px; }
+}
+
+/* ----- Shared element: elemen yang "berpindah" antar halaman ----- */
+.view.aktif { view-transition-name: halaman; }
+.view.aktif > .salam, .view.aktif > .atas { view-transition-name: judul; }
+.view.aktif > .hero { view-transition-name: hero; }
+
+::view-transition-group(*) {
+  animation-duration: .4s;
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+::view-transition-group(nav) { z-index: 10; }
+::view-transition-group(nav-pil) {
+  z-index: 11;
+  animation-duration: .45s;
+  animation-timing-function: cubic-bezier(.34, 1.3, .64, 1);
+}
+
+/* Isi halaman: yang lama memudar, yang baru naik */
+::view-transition-old(halaman) { animation: keluar .16s ease both; }
+::view-transition-new(halaman) { animation: masuk .35s .08s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes keluar { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes masuk { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .nav button svg { transition: none; }
+}
+
+/* ===== Kaca lebih terasa di halaman login & daftar ===== */
+body:has(.login-wrap)::before,
+body:has(.login-wrap)::after {
+  content: ""; position: fixed; z-index: -1; border-radius: 50%; pointer-events: none;
+}
+body:has(.login-wrap)::before {
+  width: 300px; height: 300px; top: 6%; left: calc(50% - 340px);
+  background: linear-gradient(135deg, #0f6b57, #5fd0ac);
+}
+body:has(.login-wrap)::after {
+  width: 260px; height: 260px; bottom: 6%; left: calc(50% + 110px);
+  background: linear-gradient(135deg, #ffc94d, #ff9f6b);
+}
+.login-wrap {
+  background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.22));
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: 0 20px 50px rgba(11,86,69,.22), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+/* ================= MODE MALAM ================= */
+:root[data-tema="malam"] {
+  color-scheme: dark;
+  --hijau: #5fd3ae;
+  --hijau-tua: #128066;
+  --hijau-muda: rgba(95, 211, 174, .16);
+  --bg: #0d1614;
+  --teks: #e6f1ed;
+  --abu: #a3b8b0;
+  --garis: rgba(255, 255, 255, .14);
+  --kaca: rgba(20, 36, 32, .55);
+  --tepi: rgba(255, 255, 255, .12);
+  --bayang: 0 10px 32px rgba(0, 0, 0, .4);
+  --kuning-bg: #4a3a0e; --kuning: #ffd777;
+  --merah-bg: #4a1d1d; --merah: #ff9c9c;
+}
+[data-tema="malam"] body, [data-tema="malam"] body.app {
+  background:
+    radial-gradient(circle at 10% 15%, #12503f 0, transparent 38%),
+    radial-gradient(circle at 90% 10%, #123a55 0, transparent 36%),
+    radial-gradient(circle at 80% 90%, #4a3b12 0, transparent 40%),
+    radial-gradient(circle at 15% 90%, #0f4536 0, transparent 40%),
+    #0d1614;
+  background-attachment: fixed;
+}
+[data-tema="malam"] .layar { background: transparent; }
+[data-tema="malam"] .login-wrap {
+  background: linear-gradient(135deg, rgba(30,52,46,.6), rgba(15,28,25,.35));
+  border-color: var(--tepi);
+  box-shadow: var(--bayang), inset 0 1px 0 rgba(255,255,255,.12);
+}
+[data-tema="malam"] input, [data-tema="malam"] select, [data-tema="malam"] textarea { background: rgba(0, 0, 0, .28); }
+[data-tema="malam"] input:disabled { background: rgba(255, 255, 255, .06); }
+[data-tema="malam"] button:not(.sekunder, .kecil, .kembali, .tombol-tema, .nav button, .hero button),
+[data-tema="malam"] .btn:not(.sekunder, .wa),
+[data-tema="malam"] .logo { background: #128066; color: #fff; }
+[data-tema="malam"] button.sekunder, [data-tema="malam"] button.kecil, [data-tema="malam"] .kembali,
+[data-tema="malam"] .btn.sekunder, [data-tema="malam"] .btn.wa { background: rgba(255, 255, 255, .08); color: var(--hijau); }
+[data-tema="malam"] .kembali { color: var(--teks); }
+[data-tema="malam"] .hero button { background: #e6f1ed; color: #0b5645; }
+[data-tema="malam"] .order { background: rgba(255, 255, 255, .05); }
+[data-tema="malam"] .catatan, [data-tema="malam"] .info-status { color: #c3ded4; }
+[data-tema="malam"] .badge.abu { background: #2b3a35; color: #cdd9d5; }
+[data-tema="malam"] .bar i, [data-tema="malam"] .timeline li::before, [data-tema="malam"] .stepper .s::before { background: #2f433d; }
+[data-tema="malam"] .bar i.on, [data-tema="malam"] .stepper .s.selesai::before,
+[data-tema="malam"] .stepper .s.sekarang::before { background: var(--hijau); }
+[data-tema="malam"] .timeline .titik, [data-tema="malam"] .stepper .bulat { background: #14241f; border-color: #46605a; }
+[data-tema="malam"] .timeline li.selesai .titik, [data-tema="malam"] .stepper .s.selesai .bulat { background: #128066; border-color: #128066; }
+[data-tema="malam"] .timeline li.sekarang .titik { background: radial-gradient(circle, var(--hijau) 40%, #14241f 45%); border-color: var(--hijau); }
+[data-tema="malam"] .stepper .s.sekarang .bulat { border-color: var(--hijau); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-tema="malam"] :is(.kartu, .kartu-p, .nav, .login-wrap) { background: rgba(20, 36, 32, .94); }
+}
+
+/* Tombol pilih mode */
+:root button.tombol-tema {
+  position: fixed; right: 16px; bottom: 88px; z-index: 20;
+  width: 48px; height: 48px; margin: 0; padding: 0; border-radius: 50%;
+  background: var(--kaca); color: var(--teks); border: 1px solid var(--tepi);
+  box-shadow: var(--bayang); font-size: 1.3rem;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+
+/* Perpindahan siang <-> malam yang pelan */
+.ganti-tema *, .ganti-tema *::before { view-transition-name: none !important; }
+html.ganti-tema::view-transition-old(root),
+html.ganti-tema::view-transition-new(root) {
+  animation-duration: 1s !important;   /* ubah di sini kalau mau lebih cepat/lambat */
+  animation-timing-function: ease-in-out !important;
 }

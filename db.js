@@ -29,12 +29,28 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id)
 );
+
+CREATE TABLE IF NOT EXISTS riwayat (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL,
+  judul TEXT NOT NULL,
+  catatan TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (order_id) REFERENCES orders(id)
+);
 `);
 
-// Migrasi: tambah kolom profil jika belum ada
+// Migrasi: kolom profil di tabel users
 const kolomAda = db.prepare('PRAGMA table_info(users)').all().map(k => k.name);
 for (const [nama, tipe] of [['no_hp', 'TEXT'], ['alamat', 'TEXT'], ['kecamatan', 'TEXT']]) {
   if (!kolomAda.includes(nama)) db.exec(`ALTER TABLE users ADD COLUMN ${nama} ${tipe}`);
 }
+
+// Pesanan lama yang belum punya riwayat diberi catatan "Pesanan diterima"
+db.exec(`
+INSERT INTO riwayat (order_id, judul, catatan, created_at)
+SELECT id, 'Pesanan diterima', 'Foto STNK berhasil diunggah', created_at FROM orders
+WHERE id NOT IN (SELECT order_id FROM riwayat)
+`);
 
 module.exports = db;
