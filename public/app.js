@@ -5,7 +5,25 @@ async function api(url, method = 'GET', data = null) {
     opsi.headers['Content-Type'] = 'application/json';
     opsi.body = JSON.stringify(data);
   }
-  const res = await fetch(url, opsi);
+  let res;
+  try {
+    res = await fetch(url, opsi);
+  } catch {
+    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+  }
+  const hasil = await res.json();
+  if (!res.ok) throw new Error(hasil.error || 'Terjadi kesalahan');
+  return hasil;
+}
+
+// Mengirim form yang berisi file (FormData)
+async function kirimForm(url, formData) {
+  let res;
+  try {
+    res = await fetch(url, { method: 'POST', body: formData });
+  } catch {
+    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+  }
   const hasil = await res.json();
   if (!res.ok) throw new Error(hasil.error || 'Terjadi kesalahan');
   return hasil;
@@ -73,4 +91,11 @@ const NOMOR_ADMIN_WA = '6281521518474';
 function linkWA(noWa, teks) {
   const nomor = String(noWa).replace(/\D/g, '').replace(/^0/, '62');
   return 'https://wa.me/' + nomor + '?text=' + encodeURIComponent(teks);
+}
+
+// Mendaftarkan service worker (PWA)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
 }
